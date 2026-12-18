@@ -40,14 +40,30 @@ let
     inherit meta;
   };
 
+  # Phoenix's Wayland app_id; naming the desktop file after it lets the taskbar match the window.
+  appId = "com.discord.libdiscord";
+
+  # The Phoenix bundle has no icon file, so take the logo from the classic Linux tarball.
+  icon = fetchurl {
+    name = "discord-icon.png";
+    url = "https://stable.dl2.discordapp.net/distro/app/stable/linux/x64/1.0.175/Discord.tar.gz";
+    hash = "sha256-QBYLFYAvJ5hEe4CAcQiEVQe+iGYxKPnRx1kxOeKwXhU=";
+    downloadToTemp = true;
+    postFetch = ''
+      tar xzf $downloadedFile Discord/discord.png -O > $out
+    '';
+  };
+
   desktopItem = makeDesktopItem {
-    name = "discord-phoenix";
-    desktopName = "Discord Phoenix";
+    name = appId;
+    desktopName = "Discord";
     genericName = "Internet Messenger";
-    comment = "Discord's Rust desktop client (early access)";
+    comment = "Discord Phoenix, the Rust desktop client";
     exec = "discord-phoenix %U";
-    icon = "discord";
+    icon = appId;
+    startupWMClass = appId;
     categories = [ "Network" "InstantMessaging" ];
+    keywords = [ "discord" "phoenix" "chat" "voice" ];
   };
 in
 buildFHSEnv {
@@ -105,8 +121,9 @@ buildFHSEnv {
   runScript = "${unwrapped}/opt/discord-phoenix/bin/discord-phoenix";
 
   extraInstallCommands = ''
-    install -Dm644 ${desktopItem}/share/applications/discord-phoenix.desktop \
+    install -Dm644 ${desktopItem}/share/applications/${appId}.desktop \
       -t $out/share/applications
+    install -Dm644 ${icon} $out/share/icons/hicolor/256x256/apps/${appId}.png
   '';
 
   passthru = { inherit unwrapped; };

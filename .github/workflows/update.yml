@@ -1,0 +1,29 @@
+name: update
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Check Discord's manifest
+        run: nix shell --inputs-from . nixpkgs#nushell -c nu update.nu
+
+      - name: Build and commit if changed
+        run: |
+          git diff --quiet sources.json && exit 0
+          nix build .#discord-phoenix --print-build-logs
+          version=$(jq -r .version sources.json)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "discord-phoenix: ${version}"
+          git push
